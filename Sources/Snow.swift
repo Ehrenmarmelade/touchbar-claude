@@ -1,15 +1,23 @@
 import Cocoa
+import QuartzCore
 
-// Snow while Claude is ready and waiting for a prompt: flakes fall over the whole bar, a drift
-// slowly builds up along the bottom, and some settles on the mascot's head until it hops.
-// Like the rest of the drawing, it depends only on the time since the mood started, so the
-// drift starts from nothing each time Claude becomes ready.
+// Snow, whatever Claude is doing: flakes fall over the whole bar and a drift slowly builds up along
+// the bottom. While Claude is ready, some also settles on the mascot's head until it hops.
+// It runs on its own clock, not the mood's, so the drift carries over when the status changes.
 
 enum Snow {
-    /// Menu bar icon → "Snow while Claude is ready".
+    private static var start = CACurrentMediaTime()
+
+    /// Seconds it has been snowing, or nil when it's switched off.
+    static var time: Double? { enabled ? CACurrentMediaTime() - start : nil }
+
+    /// Menu bar icon → "Snow". Switching it on starts with bare ground.
     static var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "snow") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "snow") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "snow")
+            if newValue { start = CACurrentMediaTime() }
+        }
     }
 
     private static let white = CGColor(srgbRed: 0.93, green: 0.96, blue: 1, alpha: 1)
@@ -27,11 +35,16 @@ enum Snow {
 
     private static let column: CGFloat = 1.5
 
+    /// The drift builds up, melts away and starts over, so there's always some piling up to see.
+    private static let driftCycle = 600.0, meltDuration = 30.0
+
     /// Height of the drift: a dusting after a few seconds, nearly full after two minutes.
     private static func driftHeight(_ col: Int, _ t: Double) -> CGFloat {
         let x = Double(col) * Double(column)
         let full = 3.4 + 1.1 * sin(x / 21) + 0.6 * sin(x / 8.3 + 1) + 0.6 * (rand(col, 7) - 0.5)
-        let h = full * (1 - exp(-max(0, t - 2) / 40))
+        let u = t.truncatingRemainder(dividingBy: driftCycle)
+        let melt = min(1, (driftCycle - u) / meltDuration)
+        let h = full * (1 - exp(-max(0, u - 2) / 40)) * melt
         return CGFloat((h * 2).rounded() / 2)      // half points: whole pixels on the Touch Bar
     }
 

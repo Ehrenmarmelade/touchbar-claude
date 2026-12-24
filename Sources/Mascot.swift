@@ -33,7 +33,7 @@ struct Scene {
     var workSecs: Double = 0                 // how long this turn has been going (coffee, tiredness)
     var heavy = false                        // context 80%+ full: the mascot sweats
     var night = false                        // late at night: idle becomes sleeping
-    var snow = false                         // idle: snow falls and piles up
+    var snow: Double? = nil                  // seconds it has been snowing (nil: no snow)
     var celebration: Celebration = .normal   // done: what this turn achieved
 }
 
@@ -407,7 +407,7 @@ enum Renderer {
         let keepCentre = G.body.midX * (s0 - s)     // zooming keeps the mascot centred where it was
         let x0: CGFloat = (compact ? bounds.minX + 2 + 10 * s0 : bounds.minX + 8 + 22 * s0) + keepCentre
 
-        if scene.snow { Snow.drawFlakes(c, bounds: bounds, t: scene.t) }
+        if let st = scene.snow { Snow.drawFlakes(c, bounds: bounds, t: st) }
         if !compact {
             drawText(scene, x: bounds.minX + 8 + 22 * s0 + 206 * s0 + 10, maxX: bounds.maxX - 6, bounds: bounds)
         }
@@ -418,7 +418,7 @@ enum Renderer {
         c.scaleBy(x: s, y: s)
         drawStage(c, scene, compact: compact)
         c.restoreGState()
-        if scene.snow { Snow.drawDrift(c, bounds: bounds, t: scene.t) }
+        if let st = scene.snow { Snow.drawDrift(c, bounds: bounds, t: st) }
     }
 
     private static func drawStage(_ c: CGContext, _ sc: Scene, compact: Bool) {
@@ -436,10 +436,10 @@ enum Renderer {
             let shaken = t >= idleHopPeak
             let snowAge = shaken ? fmod(t - idleHopPeak, idleHalf) : t
             drawMascot(c, p, bodyProp: { c in
-                if sc.snow { Snow.drawHeadSnow(c, age: snowAge) }
+                if sc.snow != nil { Snow.drawHeadSnow(c, age: snowAge) }
                 if sc.heavy { drawSweat(c, t) }
             })
-            if sc.snow && shaken {
+            if sc.snow != nil && shaken {
                 let back = fmod(t - snowAge, idleLoop) >= idleHalf   // which end it hopped from
                 Snow.drawShakeOff(c, x: compact ? 0 : (back ? walkDistance - 3 : 3), age: snowAge)
             }

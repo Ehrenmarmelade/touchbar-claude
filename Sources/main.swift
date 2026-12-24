@@ -245,6 +245,12 @@ final class StatusModel {
     // MARK: Text for the bar
 
     func scene() -> Scene {
+        var sc = moodScene()
+        sc.snow = Snow.time
+        return sc
+    }
+
+    private func moodScene() -> Scene {
         let t = CACurrentMediaTime() - animStart
         let now = Date().timeIntervalSince1970
         let isPreview = preview != nil
@@ -256,7 +262,7 @@ final class StatusModel {
             let night = isPreview ? x.night : Self.isNight()
             var sc = Scene(mood: .idle, t: t, title: night ? "Sleeping" : "Ready",
                            subtitle: night ? "Waiting for your prompt · zzz" : "Waiting for your prompt")
-            sc.night = night; sc.heavy = heavy; sc.snow = Snow.enabled
+            sc.night = night; sc.heavy = heavy
             return sc
         case .waiting:
             let n = waiting.count
@@ -900,7 +906,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         sw.target = self; sw.state = soundWaiting ? .on : .off
         let sd = menu.addItem(withTitle: "Sound when Claude finishes", action: #selector(toggleSoundDone(_:)), keyEquivalent: "")
         sd.target = self; sd.state = soundDone ? .on : .off
-        let snow = menu.addItem(withTitle: "Snow while Claude is ready", action: #selector(toggleSnow(_:)), keyEquivalent: "")
+        let snow = menu.addItem(withTitle: "Snow", action: #selector(toggleSnow(_:)), keyEquivalent: "")
         snow.target = self; snow.state = Snow.enabled ? .on : .off
         menu.addItem(.separator())
         let previewMenu = NSMenu()
