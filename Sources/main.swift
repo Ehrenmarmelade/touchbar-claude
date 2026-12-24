@@ -256,7 +256,7 @@ final class StatusModel {
             let night = isPreview ? x.night : Self.isNight()
             var sc = Scene(mood: .idle, t: t, title: night ? "Sleeping" : "Ready",
                            subtitle: night ? "Waiting for your prompt · zzz" : "Waiting for your prompt")
-            sc.night = night; sc.heavy = heavy; sc.snow = true
+            sc.night = night; sc.heavy = heavy; sc.snow = Snow.enabled
             return sc
         case .waiting:
             let n = waiting.count
@@ -900,6 +900,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         sw.target = self; sw.state = soundWaiting ? .on : .off
         let sd = menu.addItem(withTitle: "Sound when Claude finishes", action: #selector(toggleSoundDone(_:)), keyEquivalent: "")
         sd.target = self; sd.state = soundDone ? .on : .off
+        let snow = menu.addItem(withTitle: "Snow while Claude is ready", action: #selector(toggleSnow(_:)), keyEquivalent: "")
+        snow.target = self; snow.state = Snow.enabled ? .on : .off
         menu.addItem(.separator())
         let previewMenu = NSMenu()
         for (i, (title, _)) in Self.previews.enumerated() {
@@ -1014,6 +1016,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     }
     @objc private func toggleSoundWaiting(_ sender: NSMenuItem) { soundWaiting.toggle(); sender.state = soundWaiting ? .on : .off }
     @objc private func toggleSoundDone(_ sender: NSMenuItem) { soundDone.toggle(); sender.state = soundDone ? .on : .off }
+    @objc private func toggleSnow(_ sender: NSMenuItem) { Snow.enabled.toggle(); sender.state = Snow.enabled ? .on : .off }
 
     /// Right side of the status page while Claude asks for permission: Yes / No.
     /// Anywhere else (and at any other time) a tap jumps to the session.

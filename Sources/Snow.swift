@@ -6,6 +6,12 @@ import Cocoa
 // drift starts from nothing each time Claude becomes ready.
 
 enum Snow {
+    /// Menu bar icon → "Snow while Claude is ready".
+    static var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: "snow") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "snow") }
+    }
+
     private static let white = CGColor(srgbRed: 0.93, green: 0.96, blue: 1, alpha: 1)
     private static let shade = CGColor(srgbRed: 0.70, green: 0.80, blue: 0.93, alpha: 1)
 
