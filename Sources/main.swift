@@ -256,7 +256,7 @@ final class StatusModel {
             let night = isPreview ? x.night : Self.isNight()
             var sc = Scene(mood: .idle, t: t, title: night ? "Sleeping" : "Ready",
                            subtitle: night ? "Waiting for your prompt · zzz" : "Waiting for your prompt")
-            sc.night = night; sc.heavy = heavy
+            sc.night = night; sc.heavy = heavy; sc.snow = true
             return sc
         case .waiting:
             let n = waiting.count

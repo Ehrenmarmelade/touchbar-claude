@@ -33,6 +33,7 @@ struct Scene {
     var workSecs: Double = 0                 // how long this turn has been going (coffee, tiredness)
     var heavy = false                        // context 80%+ full: the mascot sweats
     var night = false                        // late at night: idle becomes sleeping
+    var snow = false                         // idle: snow falls and piles up
     var celebration: Celebration = .normal   // done: what this turn achieved
 }
 
@@ -159,6 +160,7 @@ private let restDuration = 0.6      // short pause before looking around (walk s
 private let restAfterWalk = 1.8    // breathe and blink after arriving
 private let idleHalf = restDuration + lookDuration + walkDuration + restAfterWalk
 private let idleLoop = idleHalf * 2
+private let idleHopPeak = restDuration + 2.9   // top of the hop, within each half
 
 private func power3InOut(_ x: Double) -> Double { x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2 }
 private func sineOut(_ x: Double) -> Double { sin(x * .pi / 2) }
@@ -405,6 +407,7 @@ enum Renderer {
         let keepCentre = G.body.midX * (s0 - s)     // zooming keeps the mascot centred where it was
         let x0: CGFloat = (compact ? bounds.minX + 2 + 10 * s0 : bounds.minX + 8 + 22 * s0) + keepCentre
 
+        if scene.snow { Snow.drawFlakes(c, bounds: bounds, t: scene.t) }
         if !compact {
             drawText(scene, x: bounds.minX + 8 + 22 * s0 + 206 * s0 + 10, maxX: bounds.maxX - 6, bounds: bounds)
         }
@@ -415,6 +418,7 @@ enum Renderer {
         c.scaleBy(x: s, y: s)
         drawStage(c, scene, compact: compact)
         c.restoreGState()
+        if scene.snow { Snow.drawDrift(c, bounds: bounds, t: scene.t) }
     }
 
     private static func drawStage(_ c: CGContext, _ sc: Scene, compact: Bool) {
@@ -428,7 +432,17 @@ enum Renderer {
             }
             var p = idlePose(t)
             if compact { p.gx = 0 }
-            drawMascot(c, p, bodyProp: sc.heavy ? { c in drawSweat(c, t) } : nil)
+            // Snow gathers on the head and comes off at the top of every hop.
+            let shaken = t >= idleHopPeak
+            let snowAge = shaken ? fmod(t - idleHopPeak, idleHalf) : t
+            drawMascot(c, p, bodyProp: { c in
+                if sc.snow { Snow.drawHeadSnow(c, age: snowAge) }
+                if sc.heavy { drawSweat(c, t) }
+            })
+            if sc.snow && shaken {
+                let back = fmod(t - snowAge, idleLoop) >= idleHalf   // which end it hopped from
+                Snow.drawShakeOff(c, x: compact ? 0 : (back ? walkDistance - 3 : 3), age: snowAge)
+            }
 
         case .waiting:
             let p = waitingPose(t)
